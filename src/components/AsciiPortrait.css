@@ -1,0 +1,3 @@
+.ascii { position: absolute; inset: 0; background: #0d0d0f; }
+.ascii canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.ascii.av2-bento__portrait-img { inset: 6px; width: auto; height: auto; }

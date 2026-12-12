@@ -1,18 +1,38 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 // import Portfolio from "./components/Portfolio"; // commented out — replaced by Russell
-import Russell from "./componentsv2/Russell"; // ← new hero / home page
+import Russell from "./pages/Russell"; // ← new hero / home page
 // import About from "./components/About";
-import About from "./componentsv2/Aboutv2";
-import Works from "./componentsv2/Worksv2";
-import Contact from "./componentsv2/ContactReference";
-import Projects from "./components/Projects";
-import CaseStudy, { CASE_STUDIES } from "./componentsv2/CaseStudy";
+import About from "./pages/Aboutv2";
+import Works from "./pages/Worksv2";
+import Contact from "./pages/ContactReference";
+import CaseStudy, { CASE_STUDIES } from "./pages/CaseStudy";
 
 import './App.css';
 import NotFound from "./components/NotFound";
-import Terms from "./components/Terms";
+import PageLoader from "./components/PageLoader";
+import spiralBackground from "./assets/spiralbg.webp";
+
+/* false = plays on every full page load. true = once per browser session */
+const LOADER_ONCE_PER_SESSION = false;
+const LOADER_KEY = "pl:played";
+
+const shouldPlayLoader = () => {
+  if (!LOADER_ONCE_PER_SESSION) return true;
+  try {
+    return sessionStorage.getItem(LOADER_KEY) !== "1";
+  } catch {
+    return true;
+  }
+};
+const markLoaderPlayed = () => {
+  try {
+    sessionStorage.setItem(LOADER_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+};
 
 const SITE_NAME = "Russell Aguilar";
 const SITE_URL = "https://YOUR-DOMAIN.com"; // TODO: palitan ng totoong domain
@@ -31,7 +51,7 @@ function getMeta(pathname) {
   if (path === "/") {
     return { path, title: `UI/UX Designer | ${SITE_NAME}`, description: DEFAULT_DESC };
   }
-  if (path === "/about-web-designer") {
+  if (path === "/about-me" || path === "/about-web-designer") {
     return {
       path,
       title: `About | ${SITE_NAME}`,
@@ -57,18 +77,12 @@ function getMeta(pathname) {
     }
     return { path, title: `Case Study | ${SITE_NAME}`, description: DEFAULT_DESC };
   }
-  if (path.startsWith("/projects")) {
-    return { path, title: `Projects | ${SITE_NAME}`, description: DEFAULT_DESC };
-  }
   if (path === "/contact-me") {
     return {
       path,
       title: `Contact | ${SITE_NAME}`,
       description: "Get in touch with Russell Aguilar for UI/UX design projects and collaborations.",
     };
-  }
-  if (path === "/free-landing-page/terms-and-conditions") {
-    return { path, title: `Terms | ${SITE_NAME}`, description: DEFAULT_DESC };
   }
   return { path, title: SITE_NAME, description: DEFAULT_DESC };
 }
@@ -143,14 +157,12 @@ function AnimatedRoutes() {
           {/* <Route path="/" element={<Portfolio />} /> */}
           <Route path="/" element={<Russell />} />
 
-          <Route path="/about-web-designer" element={<About />} />
+          <Route path="/about-me" element={<About />} />
+          <Route path="/about-web-designer" element={<Navigate to="/about-me" replace />} />
              <Route path="/works" element={<Works />} />
           <Route path="/works/:slug" element={<CaseStudy />} />
-          <Route path="/projects" element={<Projects />} />
-          <Route path="/projects/:projectId" element={<Projects />} />
 
           <Route path="/contact-me" element={<Contact />} />
-          <Route path="/free-landing-page/terms-and-conditions" element={<Terms />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -160,6 +172,9 @@ function AnimatedRoutes() {
 }
 
 function App() {
+  /* loading → mounted (site rendered behind the ink) → done */
+  const [phase, setPhase] = useState(() => (shouldPlayLoader() ? "loading" : "done"));
+
   useEffect(() => {
     const preventContextMenu = (event) => event.preventDefault();
     const preventImageDrag = (event) => {
@@ -180,7 +195,17 @@ function App() {
   return (
     <Router>
       <TitleManager />
-      <AnimatedRoutes />
+      {phase !== "loading" && <AnimatedRoutes />}
+      {phase !== "done" && (
+        <PageLoader
+          preload={window.location.pathname === "/" ? [spiralBackground] : []}
+          onMountSite={() => setPhase((p) => (p === "loading" ? "mounted" : p))}
+          onDone={() => {
+            markLoaderPlayed();
+            setPhase("done");
+          }}
+        />
+      )}
     </Router>
   );
 }

@@ -1,0 +1,62 @@
+/* PageLoader — tokens. Change colours here only. */
+.pl {
+  --pl-paper: #ffffff;
+  --pl-ink: #202020;      /* same as your site bg */
+  --pl-mark: #ffffff;
+  --pl-accent: #6366f1;   /* same indigo as your submit button */
+
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pl__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pl__paper,
+.pl__ink {
+  position: absolute;
+  inset: 0;
+}
+
+.pl__paper { background: var(--pl-paper); }
+
+/* solid ink, no see-through edges */
+.pl__ink {
+  background: var(--pl-ink);
+  transform: scale(0);
+}
+
+.pl__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: hidden;
+}
+
+.pl__cut-ink { fill: var(--pl-ink); }
+.pl__whole,
+.pl__band { fill: var(--pl-mark); }
+.pl__ghost { fill: var(--pl-accent); }
+
+/* hidden until GSAP shows them */
+.pl__cut,
+.pl__logo,
+.pl__band,
+.pl__ghost,
+.pl__whole {
+  opacity: 0;
+  visibility: hidden;
+}

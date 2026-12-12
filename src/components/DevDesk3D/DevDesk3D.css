@@ -1,0 +1,311 @@
+/* DevDesk3D — card preview + fullscreen overlay.
+   The overlay is portalled to <body>, so it can't use .av2-root variables. */
+
+.dd-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #08070b;
+}
+
+.dd-gl {
+  position: absolute;
+  inset: 0;
+}
+
+.dd-card__nogl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 13px;
+  color: #7a7590;
+}
+
+.dd-card__hit {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dd-card__hit:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: -3px;
+}
+
+.dd-card__pill {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px 6px 12px;
+  border-radius: 999px;
+  background: #15141b;
+  border: 1px solid #2c2938;
+  color: #e9e6f5;
+  font-size: 12px;
+  line-height: 1;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, background 0.25s ease;
+}
+
+.dd-card__hit:hover .dd-card__pill,
+.dd-card__hit:focus-visible .dd-card__pill {
+  transform: translateY(-2px);
+  border-color: #6d4fd1;
+  background: #1c1a26;
+}
+
+/* ── overlay ── */
+.dd-overlay {
+  --dd-bg: #08070b;
+  --dd-surface: #121118;
+  --dd-line: #2a2735;
+  --dd-text: #eae7f5;
+  --dd-dim: #aaa6bb;
+  --dd-accent: #8b5cf6;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--dd-bg);
+  color: var(--dd-text);
+  font-family: inherit;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.dd-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.dd-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 14px;
+  color: var(--dd-dim);
+}
+
+.dd-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 0;
+  pointer-events: none;
+}
+
+.dd-bar__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.dd-close {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--dd-line);
+  background: var(--dd-surface);
+  color: var(--dd-text);
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dd-close:hover {
+  background: #1b1925;
+  transform: rotate(90deg);
+}
+
+.dd-close:focus-visible,
+.dd-chip:focus-visible,
+.dd-dot:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+
+.dd-info {
+  position: absolute;
+  left: 20px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  width: min(360px, calc(100% - 40px));
+  padding: 18px 20px 20px;
+  background: var(--dd-surface);
+  border: 1px solid var(--dd-line);
+  border-radius: 10px;
+  animation: dd-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.dd-info__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.dd-info__body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--dd-dim);
+}
+
+.dd-chips {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.dd-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.dd-chip {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--dd-line);
+  background: var(--dd-surface);
+  color: #cfcbe0;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.dd-chip:hover {
+  border-color: #4a4560;
+}
+
+.dd-chip.is-active {
+  background: #e9e5ff;
+  border-color: #e9e5ff;
+  color: #14121b;
+}
+
+.dd-hint {
+  position: absolute;
+  right: 20px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  font-size: 12px;
+  color: #6f6a85;
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+  .dd-hint {
+    display: none;
+  }
+}
+
+/* ── 3D hotspot dots (rendered by drei <Html> inside the canvas) ── */
+.dd-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dd-dot::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px solid rgba(196, 167, 255, 0.85);
+  animation: dd-ping 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.dd-dot__core {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.6);
+}
+
+.dd-dot:hover {
+  transform: scale(1.15);
+}
+
+.dd-dot__label {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translate(-4px, -50%);
+  opacity: 0;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #121118;
+  border: 1px solid #2a2735;
+  font-size: 12px;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dd-dot:hover .dd-dot__label,
+.dd-dot:focus-visible .dd-dot__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.dd-dot.is-active {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes dd-ping {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  70%, 100% { transform: scale(1.5); opacity: 0; }
+}
+
+@keyframes dd-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-dot::before,
+  .dd-info {
+    animation: none;
+  }
+  .dd-close,
+  .dd-card__pill,
+  .dd-dot,
+  .dd-dot__label {
+    transition: none;
+  }
+}
