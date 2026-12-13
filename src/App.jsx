@@ -7,7 +7,8 @@ import Russell from "./pages/Russell"; // ← new hero / home page
 import About from "./pages/Aboutv2";
 import Works from "./pages/Worksv2";
 import Contact from "./pages/ContactReference";
-import CaseStudy, { CASE_STUDIES } from "./pages/CaseStudy";
+import CaseStudy from "./pages/casestudy/CaseStudy";
+import { CASE_STUDIES } from "./pages/casestudy/data";
 
 import './App.css';
 import NotFound from "./components/NotFound";

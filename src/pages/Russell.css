@@ -887,6 +887,7 @@ body::-webkit-scrollbar {
   top: 0;
   left: 0;
   translate: -50% -50%;
+  background: #101010;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
   border: 1px solid rgba(255, 255, 255, 0.55);
   backdrop-filter: blur(24px) saturate(180%);

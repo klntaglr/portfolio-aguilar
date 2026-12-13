@@ -28,6 +28,7 @@ import bangkalImage from "../assets/bangkalproject.png";
 import portraitImage from "../assets/grad.jpg";
 import portraitImage1 from "../assets/mockup4.jpg";
 // ← your about photo
+import boothPhoto from "../assets/booth_photo 1.svg";
 import enov8tiveLogo from "../assets/enov8tive.png";
 import rtcImage from "../assets/RTC.png";
 import microsoftCert from "../assets/MicrosoftUX.png";
@@ -132,7 +133,7 @@ export function MagneticButton({ children, href, ...props }) {
     );
 }
 
-function CertPreview({ pos, visible, imgSrc, showButton = true }) {
+function CertPreview({ pos, visible, imgSrc, imageFit = "cover", showButton = true }) {
     return (
         <motion.div
             className="certs__preview"
@@ -149,7 +150,7 @@ function CertPreview({ pos, visible, imgSrc, showButton = true }) {
                 scale: { duration: 0.25, ease: [0.16, 1, 0.3, 1] },
             }}
         >
-            {imgSrc && <img src={imgSrc} alt="cert preview" />}
+            {imgSrc && <img src={imgSrc} alt="cert preview" style={{ objectFit: imageFit }} />}
             {showButton && (
                 <div className="certs__preview-circle">
                     <span>Verify</span>
@@ -181,7 +182,7 @@ export default function Russell() {
     const rollingRef = useRef(null);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [copiedLabel, setCopiedLabel] = useState("");
-    const [certPreview, setCertPreview] = useState({ visible: false, x: 0, y: 0, img: null, hasLink: true });
+    const [certPreview, setCertPreview] = useState({ visible: false, x: 0, y: 0, img: null, imageFit: "cover", hasLink: true });
     const certsRef = useRef(null);
 
     const experienceData = [
@@ -192,7 +193,8 @@ export default function Russell() {
             role: "UI/UX Designer",
             date: "June 2026 - Present",
             location: "Taguig City",
-            preview: projectImage,
+            preview: boothPhoto,
+            previewFit: "contain",
             current: true,
         },
         {
@@ -279,7 +281,14 @@ export default function Russell() {
     const totalCerts = experienceData.length + earnedData.length + honoursData.length;
 
     const handleCertHover = (item) => {
-        setCertPreview({ visible: true, x: 0, y: 0, img: item.preview, hasLink: !!item.link });
+        setCertPreview({
+            visible: true,
+            x: 0,
+            y: 0,
+            img: item.preview,
+            imageFit: item.previewFit || "cover",
+            hasLink: !!item.link,
+        });
     };
 
     const handleCertMove = (e) => {
@@ -1135,6 +1144,7 @@ export default function Russell() {
                             pos={{ x: certPreview.x, y: certPreview.y }}
                             visible={certPreview.visible}
                             imgSrc={certPreview.img}
+                            imageFit={certPreview.imageFit}
                             showButton={certPreview.hasLink}
                         />
 

@@ -1,11 +1,16 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { FiArrowUpRight } from "react-icons/fi";
 import gsap from "gsap";
 import { HOTSPOTS } from "./hotspots";
 import "./DevDesk3D.css";
 
 /* three.js + r3f + postprocessing only download when the card nears the viewport */
-const DeskCanvas = lazy(() => import("./DeskCanvas"));
+const loadInter = () =>
+    document.fonts
+        ? Promise.all(["400", "500", "600", "700"].map((w) => document.fonts.load(`${w} 14px Inter`))).catch(() => {})
+        : Promise.resolve();
+const DeskCanvas = lazy(() => Promise.all([import("./DeskCanvas"), loadInter()]).then(([m]) => m));
 
 const hasWebGL = () => {
     try {
@@ -30,13 +35,20 @@ export default function DevDesk3D({ onOpenChange }) {
     const [tabHidden, setTabHidden] = useState(false);
     const [open, setOpen] = useState(false);
     const [focus, setFocus] = useState(null);
+       const [exploded, setExploded] = useState(false);
+    const [glow, setGlow] = useState(0.85);
+    const [inspect, setInspect] = useState(false);
     const [env, setEnv] = useState({ webgl: true, reduced: false, lowPower: false });
 
     useEffect(() => {
         setEnv({
             webgl: hasWebGL(),
             reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-            lowPower: window.matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4,
+            lowPower:
+                window.matchMedia("(pointer: coarse)").matches ||
+                window.innerWidth < 768 ||
+                (navigator.hardwareConcurrency || 8) <= 4 ||
+                (navigator.deviceMemory || 8) <= 4,
         });
         const onVis = () => setTabHidden(document.hidden);
         document.addEventListener("visibilitychange", onVis);
@@ -72,6 +84,8 @@ export default function DevDesk3D({ onOpenChange }) {
         const done = () => {
             setOpen(false);
             setFocus(null);
+                       setExploded(false);
+            setInspect(false);
             onOpenChange?.(false);
             openerRef.current?.focus?.();
         };
@@ -118,6 +132,7 @@ export default function DevDesk3D({ onOpenChange }) {
     }, [open, closeDesk]);
 
     const pick = useCallback((id) => setFocus((cur) => (cur === id ? null : id)), []);
+    useEffect(() => { if (focus !== "keyboard") setInspect(false); }, [focus]);
     const active = HOTSPOTS.find((h) => h.id === focus);
     const cardActive = near && visible && !open && !tabHidden;
 
@@ -134,9 +149,7 @@ export default function DevDesk3D({ onOpenChange }) {
                     <button type="button" className="dd-card__hit" onClick={openDesk} aria-label="Open the interactive 3D developer desk">
                         <span className="dd-card__pill">
                             Explore
-                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                                <path d="M7 1h4v4M5 7l6-6M11 8v3H1V1h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
+                            <FiArrowUpRight aria-hidden="true" />
                         </span>
                     </button>
                 )}
@@ -155,12 +168,16 @@ export default function DevDesk3D({ onOpenChange }) {
                     >
                         <div className="dd-canvas">
                             <Suspense fallback={<p className="dd-loading">Setting up the desk...</p>}>
-                                <DeskCanvas mode="full" active={!tabHidden} focus={focus} onFocus={pick} pointerRef={pointerRef} reduced={env.reduced} lowPower={env.lowPower} />
+                                <DeskCanvas mode="full" active={!tabHidden} focus={focus} exploded={exploded} glow={glow} inspect={inspect} onFocus={pick} pointerRef={pointerRef} reduced={env.reduced} lowPower={env.lowPower} />
                             </Suspense>
                         </div>
 
                         <header className="dd-bar">
                             <p className="dd-bar__title">Vibe coding :D</p>
+<label className="dd-glow">
+    <span>Backlight</span>
+    <input type="range" min="0" max="1" step="0.01" value={glow} onChange={(e) => setGlow(Number(e.target.value))} aria-label="Keyboard backlight brightness" />
+</label>
                             <button type="button" className="dd-close" ref={closeRef} onClick={closeDesk} aria-label="Close the 3D desk">
                                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                                     <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -168,15 +185,18 @@ export default function DevDesk3D({ onOpenChange }) {
                             </button>
                         </header>
 
-                        <section className="dd-info" aria-live="polite" key={focus || "intro"}>
-                            <h3 className="dd-info__title">{active ? active.title : "A working desk"}</h3>
-                            <p className="dd-info__body">
-                                {active ? active.body : "Drag to look around. Tap a dot, or pick something below, to move in closer."}
-                            </p>
+<section className="dd-info" aria-live="polite" key={focus || (exploded ? "exploded" : "intro")}>
+    <h3 className="dd-info__title">{active ? active.title : exploded ? "Exploded view" : "A working desk"}</h3>
+    <p className="dd-info__body">
+        {active ? active.body : exploded ? "Glass, lid, radiator, board and GPU pulled apart. Tap Exploded again to put it back." : "Drag to look around. Tap a dot, or pick something below, to move in closer."}
+    </p>
                         </section>
 
                         <nav className="dd-chips" aria-label="Areas of the desk">
+                           
                             <button type="button" className={`dd-chip${focus ? "" : " is-active"}`} onClick={() => setFocus(null)} aria-pressed={!focus}>Overview</button>
+                            <button type="button" className={`dd-chip${exploded ? " is-active" : ""}`} onClick={() => { setFocus(null); setExploded((v) => !v); }} aria-pressed={exploded}>Exploded</button>
+<button type="button" className={`dd-chip${inspect ? " is-active" : ""}`} onClick={() => { setInspect((v) => !v); setFocus("keyboard"); }} aria-pressed={inspect}>Switches</button>
                             {HOTSPOTS.map((h) => (
                                 <button key={h.id} type="button" className={`dd-chip${focus === h.id ? " is-active" : ""}`} onClick={() => setFocus(h.id)} aria-pressed={focus === h.id}>
                                     {h.label}

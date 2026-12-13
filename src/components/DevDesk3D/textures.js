@@ -1,12 +1,23 @@
 import { CanvasTexture, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from "three";
 
-const MONO = '"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace';
-const SANS = '-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif';
+const MONO = 'Inter,system-ui,sans-serif';
+const SANS = 'Inter,system-ui,sans-serif';
+
+/* black & white pass: one-time luminance conversion, kills every tint (violet, green, orange) */
+function gray(ctx, w, h) {
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+        const l = (d[i] * 0.2126 + d[i + 1] * 0.7152 + d[i + 2] * 0.0722) | 0;
+        d[i] = d[i + 1] = d[i + 2] = l;
+    }
+    ctx.putImageData(img, 0, 0);
+}
 
 const P = {
-    bg: "#15131c", editor: "#17151f", side: "#100f16", act: "#0c0b11", panel: "#13111a",
-    line: "#262333", text: "#e6e2f5", dim: "#7a7590", faint: "#4c4863",
-    purple: "#a78bfa", accent: "#7c5cdb", green: "#86efac", red: "#fca5a5", claude: "#d97757",
+    bg: "#1e1e1e", editor: "#1e1e1e", side: "#252526", act: "#333333", panel: "#1f1e1d",
+    line: "#3c3c3c", text: "#d4d4d4", dim: "#858585", faint: "#5a5a5a",
+    purple: "#0078d4", accent: "#007acc", green: "#89d185", red: "#f48771", claude: "#d97757",
 };
 
 /* ── helpers ── */
@@ -82,8 +93,8 @@ const clock = (offsetMin = 0) => {
 
 /* ── tiny JS/JSX tokenizer for the editor ── */
 const KW = new Set(["import", "from", "export", "default", "function", "const", "let", "return", "new", "if", "else"]);
-const SYN = { kw: "#c4a7ff", str: "#f9c784", fn: "#7dd3fc", num: "#fdba74", type: "#5eead4", prop: "#a5b4fc", tag: "#f472b6", cmt: "#5f5b75", punc: "#8b86a3", id: "#e6e2f5" };
-
+const CTRL = new Set(["import", "from", "export", "default", "return", "if", "else"]);
+const SYN = { kw: "#569cd6", ctrl: "#c586c0", str: "#ce9178", fn: "#dcdcaa", num: "#b5cea8", type: "#4ec9b0", prop: "#9cdcfe", tag: "#569cd6", cmt: "#6a9955", punc: "#cccccc", id: "#9cdcfe" };
 function tokenize(line) {
     const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|(\s+)|(.)/g;
     const out = [];
@@ -97,7 +108,7 @@ function tokenize(line) {
         else if (num) c = SYN.num;
         else if (id) {
             const next = line[re.lastIndex] || "";
-            if (KW.has(id)) c = SYN.kw;
+            if (KW.has(id)) c = CTRL.has(id) ? SYN.ctrl : SYN.kw;
             else if (prev === "<" || prev === "/") c = SYN.tag;
             else if (next === "(") c = SYN.fn;
             else if (prev === ".") c = SYN.prop;
@@ -181,7 +192,7 @@ function paintIDE(ctx, carets) {
     ];
     tree.forEach(([name, depth, kind, active], i) => {
         const y = 100 + i * 28;
-        if (active) ctx.fillStyle = "#221f30", ctx.fillRect(56, y - 13, 214, 26);
+        if (active) ctx.fillStyle = "#37373d", ctx.fillRect(56, y - 13, 214, 26);
         const x = 74 + depth * 16;
         if (kind === "dir") txt(ctx, "v", x, y, `12px ${MONO}`, P.dim);
         else circle(ctx, x + 4, y, 4, kind);
@@ -206,7 +217,7 @@ function paintIDE(ctx, carets) {
     const LH = 22;
     const top = 124;
     const ACTIVE = 15; /* 0-based: "duration: 0.9," */
-    ctx.fillStyle = "#1f1c2b";
+    ctx.fillStyle = "#282828";
     ctx.fillRect(270, top + ACTIVE * LH - LH / 2, 740, LH);
     CODE.forEach((line, i) => {
         const y = top + i * LH;
@@ -223,7 +234,7 @@ function paintIDE(ctx, carets) {
     CODE.forEach((line, i) => {
         if (!line) return;
         const w = Math.min(60, line.length * 1.1);
-        ctx.fillStyle = "rgba(167,139,250,0.28)";
+        ctx.fillStyle = "rgba(204,204,204,0.25)";
         ctx.fillRect(944 + (line.search(/\S/)) * 1.1, 124 + i * 5, w, 2);
     });
 
@@ -274,7 +285,7 @@ function paintIDE(ctx, carets) {
 
     [["figma", 0], ["github", 86]].forEach(([n, dx]) => {
         const w = n === "figma" ? 72 : 82;
-        strokeRR(ctx, X0 + 24 + dx, 90, w, 26, 13, "#2f2b40", 1);
+        strokeRR(ctx, X0 + 24 + dx, 90, w, 26, 13, "#3a3836", 1);
         circle(ctx, X0 + 38 + dx, 103, 3.5, P.green);
         txt(ctx, n, X0 + 48 + dx, 103, `12px ${SANS}`, "#b9b4d0");
     });
@@ -285,8 +296,8 @@ function paintIDE(ctx, carets) {
     ctx.font = `15px ${SANS}`;
     let y = 140;
     const u = wrap(ctx, "Hero reveal feels slow. Match the Figma frame and keep it under a second.", bw - 28);
-    fillRR(ctx, bx, y, bw, u.length * 22 + 24, 8, "#1c1928");
-    strokeRR(ctx, bx, y, bw, u.length * 22 + 24, 8, "#2a2639", 1);
+    fillRR(ctx, bx, y, bw, u.length * 22 + 24, 8, "#2a2928");
+    strokeRR(ctx, bx, y, bw, u.length * 22 + 24, 8, "#3a3836", 1);
     u.forEach((l, i) => txt(ctx, l, bx + 14, y + 23 + i * 22, `15px ${SANS}`, P.text));
     y += u.length * 22 + 24 + 22;
 
@@ -295,7 +306,7 @@ function paintIDE(ctx, carets) {
     y += 22 * 2 + 14;
 
     [["figma", "get_design_context", ""], ["Read", "src/components/Hero.jsx", ""], ["Edit", "src/components/Hero.jsx", "+2 -2"]].forEach(([a, b, d]) => {
-        strokeRR(ctx, bx, y, bw, 32, 6, "#2a2639", 1);
+        strokeRR(ctx, bx, y, bw, 32, 6, "#3a3836", 1);
         txt(ctx, "ok", bx + 12, y + 16, `600 11px ${MONO}`, P.green);
         txt(ctx, a, bx + 38, y + 16, `600 13px ${MONO}`, "#d9d4f0");
         txt(ctx, b, bx + 38 + a.length * 8 + 14, y + 16, `13px ${MONO}`, P.dim);
@@ -305,7 +316,7 @@ function paintIDE(ctx, carets) {
     y += 6;
 
     const diff = [["-", "  stagger: 0.2,", "rgba(252,165,165,0.12)", P.red], ["+", "  stagger: 0.08,", "rgba(134,239,172,0.12)", P.green], ["-", "  duration: 1.6,", "rgba(252,165,165,0.12)", P.red], ["+", "  duration: 0.9,", "rgba(134,239,172,0.12)", P.green]];
-    fillRR(ctx, bx, y, bw, diff.length * 24 + 12, 6, "#100f16");
+    fillRR(ctx, bx, y, bw, diff.length * 24 + 12, 6, "#1a1918");
     diff.forEach(([s, t, bg, c], i) => {
         ctx.fillStyle = bg;
         ctx.fillRect(bx, y + 6 + i * 24, bw, 24);
@@ -314,7 +325,7 @@ function paintIDE(ctx, carets) {
     });
     y += diff.length * 24 + 12 + 18;
 
-    strokeRR(ctx, bx, y, bw, 32, 6, "#2a2639", 1);
+    strokeRR(ctx, bx, y, bw, 32, 6, "#3a3836", 1);
     txt(ctx, "ok", bx + 12, y + 16, `600 11px ${MONO}`, P.green);
     txt(ctx, "Bash", bx + 38, y + 16, `600 13px ${MONO}`, "#d9d4f0");
     txt(ctx, "npm run lint", bx + 38 + 4 * 8 + 14, y + 16, `13px ${MONO}`, P.dim);
@@ -329,8 +340,8 @@ function paintIDE(ctx, carets) {
 
     /* input */
     const iy = H - 28 - 104;
-    fillRR(ctx, bx, iy, bw, 84, 10, "#1a1726");
-    strokeRR(ctx, bx, iy, bw, 84, 10, "#332e48", 1);
+    fillRR(ctx, bx, iy, bw, 84, 10, "#2a2928");
+    strokeRR(ctx, bx, iy, bw, 84, 10, "#4a4744", 1);
     txt(ctx, "Ask Claude to change something", bx + 16, iy + 26, `14px ${SANS}`, P.faint);
     carets.push({ x: bx + 14, y: iy + 16, w: 2, h: 20, color: P.claude });
     txt(ctx, "Auto-accept edits", bx + 16, iy + 62, `12px ${SANS}`, P.dim);
@@ -366,7 +377,6 @@ export function createIDE() {
     };
     const paint = () => { paintIDE(base.ctx, carets); render(true); };
     paint();
-    if (typeof document !== "undefined" && document.fonts?.ready) document.fonts.ready.then(paint);
     return { texture, render, dispose: () => texture.dispose() };
 }
 
@@ -384,7 +394,6 @@ function cursorArrow(ctx, x, y, color, label) {
     fillRR(ctx, x + 12, y + 20, w, 22, 11, color);
     txt(ctx, label, x + 21, y + 31, `600 12px ${SANS}`, "#fff");
 }
-
 function paintFigma(ctx) {
     const W = 1600;
     const H = 900;
@@ -399,14 +408,7 @@ function paintFigma(ctx) {
     ctx.fillRect(0, 0, W, 44);
     ctx.fillStyle = "#e5e5e5";
     [14, 21, 28].forEach((y) => ctx.fillRect(18, y, 16, 2));
-    ctx.strokeStyle = "#cfcfcf";
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(78, 13); ctx.lineTo(78, 31); ctx.lineTo(83, 26); ctx.lineTo(90, 26); ctx.closePath(); ctx.stroke();
-    strokeRR(ctx, 118, 13, 18, 18, 1, "#cfcfcf", 2);
-    strokeRR(ctx, 158, 13, 18, 18, 3, "#cfcfcf", 2);
-    ctx.beginPath(); ctx.moveTo(198, 31); ctx.lineTo(206, 13); ctx.lineTo(214, 31); ctx.stroke();
-    txt(ctx, "T", 246, 22, `700 18px ${SANS}`, "#cfcfcf", "center");
-    txt(ctx, "Drafts   /   portfolio-v3", W / 2, 22, `13px ${SANS}`, "#d6d6d6", "center");
+    txt(ctx, "Drafts  /  portfolio-v3  /  About", W / 2, 22, `13px ${SANS}`, "#d6d6d6", "center");
     circle(ctx, 1410, 22, 12, "#8b5cf6");
     txt(ctx, "R", 1410, 23, `600 12px ${SANS}`, "#fff", "center");
     circle(ctx, 1436, 22, 12, P.claude);
@@ -415,76 +417,133 @@ function paintFigma(ctx) {
     fillRR(ctx, 1524, 8, 62, 28, 6, BLUE);
     txt(ctx, "Share", 1555, 22, `600 13px ${SANS}`, "#fff", "center");
 
-    /* left: layers */
+    /* layers */
     ctx.fillStyle = "#2c2c2c";
     ctx.fillRect(0, 44, 250, H - 44);
     ctx.fillStyle = "#3a3a3a";
     ctx.fillRect(250, 44, 1, H - 44);
     txt(ctx, "Layers", 18, 70, `600 13px ${SANS}`, "#fff");
     txt(ctx, "Assets", 82, 70, `13px ${SANS}`, "#8a8a8a");
-    txt(ctx, "Page 1  v", 18, 104, `13px ${SANS}`, "#d6d6d6");
-    ctx.fillStyle = "#3a3a3a";
-    ctx.fillRect(0, 124, 250, 1);
-    const layers = [["Hero / Desktop", 0, 1], ["Nav", 1, 0], ["Headline", 1, 0], ["Subcopy", 1, 0], ["CTA", 1, 0], ["Portrait", 1, 0], ["Hero / Mobile", 0, 0], ["Components", 0, 0]];
-    layers.forEach(([n, d, sel], i) => {
-        const y = 150 + i * 34;
+    [["About / Desktop", 0, 1], ["Hero", 1, 0], ["Bento grid", 1, 0], ["Portrait", 2, 0], ["Brief", 2, 0], ["Music", 2, 0], ["Tools", 2, 0], ["Services", 2, 0], ["Vibe coding", 2, 0], ["Certifications", 1, 0], ["Footer", 1, 0], ["Components", 0, 0]].forEach(([n, d, sel], i) => {
+        const y = 110 + i * 32;
         if (sel) { ctx.fillStyle = "rgba(13,153,255,0.28)"; ctx.fillRect(0, y - 15, 250, 30); }
-        const x = 18 + d * 20;
+        const x = 18 + d * 18;
         if (d === 0) strokeRR(ctx, x, y - 6, 12, 12, 2, sel ? BLUE : "#9a9a9a", 1.5);
-        else txt(ctx, n === "Headline" || n === "Subcopy" ? "T" : "#", x + 5, y, `600 11px ${SANS}`, "#9a9a9a", "center");
+        else txt(ctx, "#", x + 5, y, `600 11px ${SANS}`, "#9a9a9a", "center");
         txt(ctx, n, x + 22, y, `13px ${SANS}`, sel ? "#fff" : "#d0d0d0");
     });
 
-    /* desktop frame */
-    const F = { x: 330, y: 150, w: 700, h: 437 };
-    txt(ctx, "Hero / Desktop", F.x, F.y - 16, `12px ${SANS}`, BLUE);
-    fillRR(ctx, F.x, F.y, F.w, F.h, 2, "#0c0b10");
-    circle(ctx, F.x + 40, F.y + 36, 9, "#f5f3ff");
-    [0, 1, 2].forEach((i) => fillRR(ctx, F.x + F.w - 200 + i * 62, F.y + 33, 44, 6, 3, "#3a3750"));
-    txt(ctx, "A little about", F.x + 48, F.y + 160, `600 44px ${SANS}`, "#5b5870");
-    txt(ctx, "who I am.", F.x + 48, F.y + 212, `600 44px ${SANS}`, "#fff");
-    fillRR(ctx, F.x + 48, F.y + 258, 330, 7, 3.5, "#2f2c40");
-    fillRR(ctx, F.x + 48, F.y + 276, 270, 7, 3.5, "#2f2c40");
-    fillRR(ctx, F.x + 48, F.y + 318, 150, 42, 21, "#f5f3ff");
-    txt(ctx, "Get in touch", F.x + 123, F.y + 339, `600 14px ${SANS}`, "#14121b", "center");
-    const g = ctx.createLinearGradient(F.x + 450, F.y + 80, F.x + 640, F.y + 360);
-    g.addColorStop(0, "#a78bfa"); g.addColorStop(1, "#1a1030");
-    fillRR(ctx, F.x + F.w - 250, F.y + 80, 200, 280, 14, g);
-    ctx.fillStyle = "rgba(255,255,255,0.35)";
-    for (let i = 0; i < 9; i += 1) for (let j = 0; j < 12; j += 1) ctx.fillRect(F.x + F.w - 236 + i * 20, F.y + 96 + j * 22, 3, 3);
-    strokeRR(ctx, F.x, F.y, F.w, F.h, 1, BLUE, 2);
-    [[F.x, F.y], [F.x + F.w, F.y], [F.x, F.y + F.h], [F.x + F.w, F.y + F.h]].forEach(([x, y]) => { fillRR(ctx, x - 5, y - 5, 10, 10, 1, "#fff"); strokeRR(ctx, x - 5, y - 5, 10, 10, 1, BLUE, 1.5); });
-    fillRR(ctx, F.x + F.w / 2 - 44, F.y + F.h + 12, 88, 22, 4, BLUE);
-    txt(ctx, "1440 x 900", F.x + F.w / 2, F.y + F.h + 23, `12px ${SANS}`, "#fff", "center");
+    /* frame */
+    const F = { x: 280, y: 100, w: 1000, h: 760 };
+    txt(ctx, "About / Desktop", F.x, F.y - 14, `12px ${SANS}`, BLUE);
+    ctx.save();
+    rrPath(ctx, F.x, F.y, F.w, F.h, 2);
+    ctx.clip();
+    ctx.fillStyle = "#0a0a0a";
+    ctx.fillRect(F.x, F.y, F.w, F.h);
 
-    /* mobile frame */
-    const M = { x: 1090, y: 150, w: 160, h: 346 };
-    txt(ctx, "Hero / Mobile", M.x, M.y - 16, `12px ${SANS}`, "#8a8a8a");
-    fillRR(ctx, M.x, M.y, M.w, M.h, 4, "#0c0b10");
-    circle(ctx, M.x + 22, M.y + 26, 6, "#f5f3ff");
-    txt(ctx, "A little", M.x + 18, M.y + 112, `600 20px ${SANS}`, "#5b5870");
-    txt(ctx, "about who", M.x + 18, M.y + 138, `600 20px ${SANS}`, "#fff");
-    txt(ctx, "I am.", M.x + 18, M.y + 164, `600 20px ${SANS}`, "#fff");
-    fillRR(ctx, M.x + 18, M.y + 200, 110, 5, 2.5, "#2f2c40");
-    fillRR(ctx, M.x + 18, M.y + 214, 84, 5, 2.5, "#2f2c40");
-    fillRR(ctx, M.x + 18, M.y + 246, 96, 30, 15, "#f5f3ff");
+    /* hero */
+    const hg = ctx.createRadialGradient(F.x + 760, F.y + 80, 10, F.x + 760, F.y + 80, 520);
+    hg.addColorStop(0, "#3a3480"); hg.addColorStop(0.5, "#17153a"); hg.addColorStop(1, "#0a0a0a");
+    ctx.fillStyle = hg;
+    ctx.fillRect(F.x, F.y, F.w, 250);
+    txt(ctx, "= Menu", F.x + 40, F.y + 34, `500 14px ${SANS}`, "#fff");
+    circle(ctx, F.x + F.w - 50, F.y + 34, 12, "#f5f3ff");
+    const two = (x, y, a, b, size) => {
+        const f = `500 ${size}px ${SANS}`;
+        ctx.font = f;
+        const w = ctx.measureText(a).width;
+        txt(ctx, a, x, y, f, "#a6a6a6");
+        txt(ctx, b, x + w, y, f, "#fff");
+    };
+    two(F.x + 40, F.y + 100, "A little about", " who I am.", 46);
+    two(F.x + 40, F.y + 152, "Check out", " my story.", 46);
+    txt(ctx, "When I'm not designing, I'm usually somewhere enjoying the little things,", F.x + 40, F.y + 202, `13px ${SANS}`, "#a6a6a6");
+    txt(ctx, "trying something new, or finding my next obsession.", F.x + 40, F.y + 222, `13px ${SANS}`, "#a6a6a6");
 
-    /* component row */
-    txt(ctx, "Components", 330, 640, `12px ${SANS}`, "#8a8a8a");
-    ["Button / primary", "Button / ghost", "Tag", "Toggle"].forEach((n, i) => {
-        const x = 330 + i * 190;
-        fillRR(ctx, x, 660, 170, 100, 8, "#2a2a2a");
-        if (i === 0) { fillRR(ctx, x + 26, 696, 118, 28, 14, "#f5f3ff"); }
-        if (i === 1) { strokeRR(ctx, x + 26, 696, 118, 28, 14, "#bdb8d6", 1.5); }
-        if (i === 2) { fillRR(ctx, x + 50, 698, 70, 24, 12, "#3b2f6b"); txt(ctx, "UI/UX", x + 85, 710, `600 11px ${SANS}`, "#c4b5fd", "center"); }
-        if (i === 3) { fillRR(ctx, x + 60, 698, 50, 26, 13, P.accent); circle(ctx, x + 97, 711, 9, "#fff"); }
-        txt(ctx, n, x, 782, `12px ${SANS}`, "#9a9a9a");
+    /* bento */
+    const gap = 6;
+    const rh = 140;
+    const c1 = 300;
+    const c2 = 330;
+    const c3 = 318;
+    const X1 = F.x + 20;
+    const X2 = X1 + c1 + gap;
+    const X3 = X2 + c2 + gap;
+    const Y1 = F.y + 270;
+    const Y2 = Y1 + rh + gap;
+    const Y3 = Y2 + rh + gap;
+    const card = (x, y, w, h) => { fillRR(ctx, x, y, w, h, 5, "#111111"); strokeRR(ctx, x, y, w, h, 5, "rgba(255,255,255,0.1)", 1); };
+
+    const ph = rh * 2 + gap;
+    card(X1, Y1, c1, ph);
+    const pg = ctx.createLinearGradient(X1, Y1, X1 + c1, Y1 + ph);
+    pg.addColorStop(0, "#6366f1"); pg.addColorStop(1, "#14121f");
+    fillRR(ctx, X1 + 5, Y1 + 5, c1 - 10, ph - 10, 4, pg);
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    for (let px = X1 + 14; px < X1 + c1 - 14; px += 6) {
+        for (let py = Y1 + 30; py < Y1 + ph - 32; py += 6) {
+            const dx = px - (X1 + c1 / 2);
+            const head = dx * dx + (py - (Y1 + 100)) ** 2 < 42 * 42;
+            const body = (dx * dx) / (95 * 95) + ((py - (Y1 + 255)) ** 2) / (95 * 95) < 1;
+            if (head || body) ctx.fillRect(px, py, 2.5, 2.5);
+        }
+    }
+    fillRR(ctx, X1 + 12, Y1 + ph - 36, 170, 22, 4, "rgba(48,48,48,0.92)");
+    txt(ctx, "Currently working at Enov8tive", X1 + 20, Y1 + ph - 25, `11px ${SANS}`, "#d6d6d6");
+
+    card(X2, Y1, c2 + gap + c3, rh);
+    txt(ctx, "Making design that feels deeply human", X2 + 20, Y1 + 40, `500 26px ${SANS}`, "#f0f0f0");
+    txt(ctx, "I'm a UI/UX designer drawn to work you feel before you can explain it.", X2 + 20, Y1 + 86, `13px ${SANS}`, "#b8b8b8");
+    txt(ctx, "I turn research, interfaces, and code into thoughtful products.", X2 + 20, Y1 + 106, `13px ${SANS}`, "#b8b8b8");
+
+    card(X2, Y2, c2, rh);
+    fillRR(ctx, X2 + 90, Y2 + 14, c2 - 180, 70, 3, "#efe8d2");
+    fillRR(ctx, X2 + 106, Y2 + 26, c2 - 212, 4, 2, "#c99e2c");
+    fillRR(ctx, X2 + 118, Y2 + 42, c2 - 236, 5, 2, "#b8b098");
+    fillRR(ctx, X2 + 128, Y2 + 56, c2 - 256, 5, 2, "#b8b098");
+    txt(ctx, "Most Promising New Hire at Enov8tive", X2 + c2 / 2, Y2 + 104, `12px ${SANS}`, "#f4f4f4", "center");
+    circle(ctx, X2 + c2 / 2 - 8, Y2 + 124, 3.5, "#fff");
+    circle(ctx, X2 + c2 / 2 + 8, Y2 + 124, 3.5, "rgba(255,255,255,0.28)");
+
+    card(X3, Y2, c3, rh);
+    txt(ctx, "Tools I love", X3 + 18, Y2 + 28, `500 22px ${SANS}`, "#fff");
+    ["Fg", "Fr", "Cl", "Gs", "Gh"].forEach((l, i) => {
+        fillRR(ctx, X3 + 18 + i * 56, Y2 + 80, 48, 40, 6, "#555555");
+        txt(ctx, l, X3 + 42 + i * 56, Y2 + 100, `600 13px ${SANS}`, "#fff", "center");
     });
 
-    cursorArrow(ctx, 600, 470, "#8b5cf6", "russell");
-    cursorArrow(ctx, 850, 440, P.claude, "Claude");
+    const sw = c1 + gap + c2;
+    card(X1, Y3, sw, rh);
+    txt(ctx, "What I do", X1 + 18, Y3 + 28, `500 22px ${SANS}`, "#fff");
+    txt(ctx, "View all ->", X1 + sw - 18, Y3 + 28, `500 12px ${SANS}`, "#fff", "right");
+    let px = X1 + 18;
+    let py = Y3 + 52;
+    ["UI/UX Design", "Web Design", "User Research", "Design Systems", "Motion Design", "Landing Pages", "Mobile App Design", "Prototyping", "Frontend Dev"].forEach((p) => {
+        ctx.font = `500 12px ${SANS}`;
+        const w = ctx.measureText(p).width + 20;
+        if (px + w > X1 + sw - 18) { px = X1 + 18; py += 30; }
+        fillRR(ctx, px, py, w, 24, 4, "#4a4a4a");
+        strokeRR(ctx, px, py, w, 24, 4, "#747474", 1);
+        txt(ctx, p, px + 10, py + 12, `500 12px ${SANS}`, "#fff");
+        px += w + 6;
+    });
 
-    /* right: design panel */
+    card(X3, Y3, c3, rh);
+    fillRR(ctx, X3 + 6, Y3 + 6, c3 - 12, 96, 4, "#1a1a1a");
+    fillRR(ctx, X3 + 60, Y3 + 30, 70, 40, 2, "#2c2d3a");
+    fillRR(ctx, X3 + 140, Y3 + 30, 70, 40, 2, "#2c2d3a");
+    fillRR(ctx, X3 + 226, Y3 + 28, 30, 48, 2, "#e6e7ec");
+    txt(ctx, "Vibe coding", X3 + 18, Y3 + 120, `500 14px ${SANS}`, "#fff");
+    ctx.restore();
+
+    /* selection */
+    strokeRR(ctx, F.x, F.y, F.w, F.h, 1, BLUE, 2);
+    [[F.x, F.y], [F.x + F.w, F.y], [F.x, F.y + F.h], [F.x + F.w, F.y + F.h]].forEach(([x, y]) => { fillRR(ctx, x - 5, y - 5, 10, 10, 1, "#fff"); strokeRR(ctx, x - 5, y - 5, 10, 10, 1, BLUE, 1.5); });
+    fillRR(ctx, F.x + F.w / 2 - 48, F.y + F.h + 8, 96, 22, 4, BLUE);
+    txt(ctx, "1440 x 900", F.x + F.w / 2, F.y + F.h + 19, `12px ${SANS}`, "#fff", "center");
+
+    /* design panel */
     ctx.fillStyle = "#2c2c2c";
     ctx.fillRect(1300, 44, 300, H - 44);
     ctx.fillStyle = "#3a3a3a";
@@ -498,29 +557,29 @@ function paintFigma(ctx) {
     field("W", "1440", 1322, 178, 126); field("H", "900", 1460, 178, 126);
     ctx.fillStyle = "#3a3a3a"; ctx.fillRect(1300, 228, 300, 1);
     txt(ctx, "Auto layout", 1322, 254, `600 13px ${SANS}`, "#fff");
-    field("V", "Vertical", 1322, 274, 126); field("G", "24", 1460, 274, 126);
+    field("V", "Vertical", 1322, 274, 126); field("G", "6", 1460, 274, 126);
     ctx.fillStyle = "#3a3a3a"; ctx.fillRect(1300, 324, 300, 1);
     txt(ctx, "Fill", 1322, 350, `600 13px ${SANS}`, "#fff");
-    fillRR(ctx, 1322, 372, 22, 22, 4, "#0c0b10"); strokeRR(ctx, 1322, 372, 22, 22, 4, "#555", 1);
-    txt(ctx, "0C0B10", 1358, 383, `13px ${SANS}`, "#fff"); txt(ctx, "100%", 1560, 383, `13px ${SANS}`, "#8a8a8a", "right");
+    fillRR(ctx, 1322, 372, 22, 22, 4, "#0a0a0a"); strokeRR(ctx, 1322, 372, 22, 22, 4, "#555", 1);
+    txt(ctx, "0A0A0A", 1358, 383, `13px ${SANS}`, "#fff"); txt(ctx, "100%", 1560, 383, `13px ${SANS}`, "#8a8a8a", "right");
     ctx.fillStyle = "#3a3a3a"; ctx.fillRect(1300, 416, 300, 1);
     txt(ctx, "Text style", 1322, 442, `600 13px ${SANS}`, "#fff");
     fillRR(ctx, 1322, 462, 264, 56, 6, "#383838");
-    txt(ctx, "Display / 44", 1338, 480, `600 13px ${SANS}`, "#fff");
-    txt(ctx, "Semibold, 44 / 48, -2%", 1338, 502, `12px ${SANS}`, "#8a8a8a");
+    txt(ctx, "Display / 46", 1338, 480, `600 13px ${SANS}`, "#fff");
+    txt(ctx, "Medium, 46 / 50, -6%", 1338, 502, `12px ${SANS}`, "#8a8a8a");
     ctx.fillStyle = "#3a3a3a"; ctx.fillRect(1300, 540, 300, 1);
     txt(ctx, "Color tokens", 1322, 566, `600 13px ${SANS}`, "#fff");
-    ["#0c0b10", "#a78bfa", "#f5f3ff", "#8b5cf6", "#3b2f6b"].forEach((c, i) => { circle(ctx, 1334 + i * 40, 604, 14, c); ctx.strokeStyle = "#555"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(1334 + i * 40, 604, 14, 0, 7); ctx.stroke(); });
+    ["#0a0a0a", "#111111", "#a6a6a6", "#ffffff", "#6366f1"].forEach((c, i) => { circle(ctx, 1334 + i * 40, 604, 14, c); ctx.strokeStyle = "#555"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(1334 + i * 40, 604, 14, 0, 7); ctx.stroke(); });
+
+    cursorArrow(ctx, 640, 500, "#8b5cf6", "russell");
+    cursorArrow(ctx, 980, 430, P.claude, "Claude");
 }
 
 export function createFigma() {
     const { canvas, ctx } = mk(1600, 900);
     paintFigma(ctx);
-    const texture = toTex(canvas);
-    if (typeof document !== "undefined" && document.fonts?.ready) document.fonts.ready.then(() => { paintFigma(ctx); texture.needsUpdate = true; });
-    return texture;
+    return toTex(canvas);
 }
-
 /* ─────────────────────────────────────────────
    MacBook top deck: keys, speaker grilles, trackpad
 ───────────────────────────────────────────── */
@@ -588,10 +647,7 @@ export function createDeck() {
     fillRR(ctx, tx, 596, tw, 404, 16, "#2c2c32");
     strokeRR(ctx, tx, 596, tw, 404, 16, "rgba(255,255,255,0.09)", 2);
     strokeRR(ctx, tx + 3, 599, tw - 6, 398, 14, "rgba(0,0,0,0.35)", 2);
-
-    const texture = toTex(canvas);
-    if (typeof document !== "undefined" && document.fonts?.ready) document.fonts.ready.then(() => { texture.needsUpdate = true; });
-    return texture;
+    return toTex(canvas);
 }
 
 /* ─────────────────────────────────────────────
@@ -638,7 +694,7 @@ export function createPhone() {
 ───────────────────────────────────────────── */
 export function createWood() {
     const { canvas, ctx } = mk(1024, 512);
-    ctx.fillStyle = "#2a2119";
+    ctx.fillStyle = "#6b4d36";
     ctx.fillRect(0, 0, 1024, 512);
     for (let i = 0; i < 360; i += 1) {
         const y = Math.random() * 512;
@@ -650,7 +706,8 @@ export function createWood() {
         ctx.bezierCurveTo(300, y + (Math.random() - 0.5) * 12, 700, y + (Math.random() - 0.5) * 12, 1024, y + (Math.random() - 0.5) * 8);
         ctx.stroke();
     }
-    const t = toTex(canvas, 8);
+
+    const t = toTex(canvas, 4);
     t.wrapS = RepeatWrapping;
     t.wrapT = RepeatWrapping;
     return t;
@@ -663,4 +720,144 @@ export function createSoftDot() {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 64, 64);
     return toTex(canvas, 1);
+}
+
+/* grey low-poly mousepad: white -> black gradient */
+export function createMousepad() {
+    const W = 1200;
+    const H = 504;
+    const { canvas, ctx } = mk(W, H);
+    let s = 7;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const cols = 12;
+    const rows = 6;
+    const cw = W / cols;
+    const ch = H / rows;
+    const pts = [];
+    for (let r = 0; r <= rows; r += 1) {
+        pts[r] = [];
+        for (let c = 0; c <= cols; c += 1) {
+            const x = c * cw + (c === 0 || c === cols ? 0 : (rnd() - 0.5) * cw * 0.7);
+            const y = r * ch + (r === 0 || r === rows ? 0 : (rnd() - 0.5) * ch * 0.7);
+            pts[r][c] = [x, y];
+        }
+    }
+    const tri = (a, b, c) => {
+        const cx = (a[0] + b[0] + c[0]) / 3;
+        const cy = (a[1] + b[1] + c[1]) / 3;
+        const l = Math.max(18, Math.min(245, 240 - 215 * (0.75 * (cy / H) + 0.25 * (cx / W)) + (rnd() - 0.5) * 42)) | 0;
+        ctx.fillStyle = `rgb(${l},${l},${l})`;
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+    };
+    for (let r = 0; r < rows; r += 1) {
+        for (let c = 0; c < cols; c += 1) {
+            const p00 = pts[r][c], p10 = pts[r][c + 1], p01 = pts[r + 1][c], p11 = pts[r + 1][c + 1];
+            tri(p00, p10, p01);
+            tri(p10, p11, p01);
+        }
+    }
+    return toTex(canvas, 8);
+}
+
+/* PCB: near-black board with faint copper traces and vias */
+export function createPCB() {
+    const S = 512;
+    const { canvas, ctx } = mk(S, S);
+    ctx.fillStyle = "#07080a";
+    ctx.fillRect(0, 0, S, S);
+    let s = 11;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (let i = 0; i < 90; i += 1) {
+        let x = rnd() * S;
+        let y = rnd() * S;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        const n = 2 + ((rnd() * 3) | 0);
+        for (let k = 0; k < n; k += 1) {
+            if (rnd() > 0.5) x += (rnd() - 0.5) * 160; else y += (rnd() - 0.5) * 160;
+            ctx.lineTo(x, y);
+            if (rnd() > 0.5) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.5) * 50; ctx.lineTo(x, y); }
+        }
+        const a = 0.1 + rnd() * 0.14;
+        ctx.strokeStyle = `rgba(150,160,185,${a})`;
+        ctx.lineWidth = 1 + rnd() * 1.6;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, 2.2, 0, 7);
+        ctx.fillStyle = `rgba(190,200,225,${a + 0.1})`;
+        ctx.fill();
+    }
+    return toTex(canvas, 8);
+}
+
+/* braided sleeve for tubes and cables */
+export function createBraid() {
+    const { canvas, ctx } = mk(64, 64);
+    ctx.fillStyle = "#17181c";
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.lineWidth = 7;
+    for (let i = -64; i < 128; i += 16) {
+        ctx.strokeStyle = "#2b2d34";
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 64, 64); ctx.stroke();
+        ctx.strokeStyle = "#0e0f12";
+        ctx.beginPath(); ctx.moveTo(i + 64, 0); ctx.lineTo(i, 64); ctx.stroke();
+    }
+    const t = toTex(canvas, 8);
+    t.wrapS = RepeatWrapping;
+    t.wrapT = RepeatWrapping;
+    t.repeat.set(70, 2);
+    return t;
+}
+
+/* small case LCD */
+export function createLCD() {
+    const { canvas, ctx } = mk(256, 448);
+    ctx.fillStyle = "#050506";
+    ctx.fillRect(0, 0, 256, 448);
+    const g = ctx.createRadialGradient(128, 170, 10, 128, 170, 150);
+    g.addColorStop(0, "rgba(220,230,255,0.35)");
+    g.addColorStop(1, "rgba(220,230,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 448);
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(128, 170, 86, Math.PI * 0.75, Math.PI * 2.25);
+    ctx.stroke();
+    txt(ctx, clock(0), 128, 170, `600 54px ${SANS}`, "#fff", "center");
+    txt(ctx, "CPU  41°C", 128, 330, `500 22px ${SANS}`, "#b9b9c2", "center");
+    txt(ctx, "GPU  36°C", 128, 366, `500 22px ${SANS}`, "#b9b9c2", "center");
+    return toTex(canvas, 4);
+}
+
+/* legend atlas: one cell per key, dual legends on symbol keys, soft glow baked in */
+export function createKeyLegends(keys, cols = 10, cell = 128) {
+    const rows = Math.ceil(keys.length / cols);
+    const { canvas, ctx } = mk(cols * cell, rows * cell);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "rgba(255,255,255,0.9)";
+    ctx.shadowBlur = cell * 0.05;
+    const font = (f) => `700 ${Math.round(cell * f)}px ${SANS}`;
+    keys.forEach((k, i) => {
+        const cx = ((i % cols) + 0.5) * cell;
+        const cy = (Math.floor(i / cols) + 0.5) * cell;
+        if (k.alt) {
+            ctx.font = font(0.3); ctx.fillText(k.alt, cx, cy - cell * 0.2);
+            ctx.font = font(0.36); ctx.fillText(k.main, cx, cy + cell * 0.2);
+        } else if (k.main) {
+            const n = k.main.length;
+            ctx.font = font(n <= 1 ? 0.5 : Math.min(0.36, 1 / n + 0.06));
+            ctx.fillText(k.main, cx, cy);
+        }
+    });
+    return { texture: toTex(canvas, 8), cols, rows };
 }

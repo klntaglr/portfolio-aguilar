@@ -9,9 +9,10 @@ import "./Aboutv2.css";
 import { revealWords, fadeUp, fadeUpEach, fadeUpGroup, footerReveal, heroIn, SMOOTHER } from "../lib/motion";
 import logoImage from "../assets/logo.png";
 import portraitImages from "../assets/grad.jpg";
-import portraitImage from "../assets/portrait.webp";
+import aboutPortrait from "../assets/portrait.webp";
 import AsciiPortrait from "../components/AsciiPortrait";
 import portraitImage1 from "../assets/mockup3.png";
+import boothPhoto from "../assets/booth_photo 1.svg";
 import awardImage from "../assets/CITE1.png";
 import enoCerti from "../assets/enocerti.jpg";
 import enov8tiveLogo from "../assets/Group.svg";
@@ -24,10 +25,11 @@ import responsiveCert from "../assets/responsive.png";
 import frontendCert from "../assets/frontend.png";
 import bestDesignCert from "../assets/bestdesign.png";
 import citeCert from "../assets/CITE1.png";
-import { FiCheck } from "react-icons/fi";
+import { FiArrowUpRight, FiCheck, FiX } from "react-icons/fi";
 import spiralBackground from "../assets/spiralbg.webp";
 import OnRepeat from "../components/OnRepeat";
 import TiltMenu from "../components/TiltMenu";
+import PixelCoder from "../components/PixelCoder";
 import DevDesk3D from "../components/DevDesk3D/DevDesk3D";
 import {
     SiApplemusic,
@@ -111,7 +113,19 @@ const SERVICES = [
 
 
 ];
-
+const SERVICE_NOTES = {
+    "UI/UX Design": "Flows and screens that are easy to use.",
+    "Web Design": "Responsive sites with a clear point of view.",
+    "User Research & Testing": "Learning from real people, then checking the work.",
+    "User Experience": "Shaping the whole journey, not just one screen.",
+    "Design Thinking": "Framing the problem before solving it.",
+    "Design Systems": "Reusable parts that keep products consistent.",
+    "Landing Pages": "Focused pages that lead to one action.",
+    "Motion Design": "Movement that guides the eye.",
+    "Mobile App Design": "Interfaces made for thumbs and small screens.",
+    "Wireframing & Prototyping": "Testing ideas before they get expensive.",
+    "Frontend Development": "Building the design in React.",
+};
 const EXPERIENCE_DATA = [
     {
         id: "enov8tive",
@@ -120,7 +134,8 @@ const EXPERIENCE_DATA = [
         role: "UI/UX Designer",
         date: "June 2026 - Present",
         location: "Taguig City",
-        preview: projectImage,
+        preview: boothPhoto,
+        previewFit: "contain",
         current: true,
     },
     {
@@ -204,9 +219,8 @@ const HONOURS_DATA = [
 
 ];
 
-const TOTAL_CERTS = EXPERIENCE_DATA.length + EARNED_DATA.length + HONOURS_DATA.length;
 
-function Av2CertPreview({ pos, visible, imgSrc, showButton = true }) {
+function Av2CertPreview({ pos, visible, imgSrc, imageFit = "cover", showButton = true }) {
     return (
         <motion.div
             className="av2-certs__preview"
@@ -223,7 +237,7 @@ function Av2CertPreview({ pos, visible, imgSrc, showButton = true }) {
                 scale: { duration: 0.25, ease: [0.16, 1, 0.3, 1] },
             }}
         >
-            {imgSrc && <img src={imgSrc} alt="certification preview" />}
+            {imgSrc && <img src={imgSrc} alt="certification preview" style={{ objectFit: imageFit }} />}
             {showButton && (
                 <div className="av2-certs__preview-circle">
                     <span>Verify</span>
@@ -350,12 +364,73 @@ function SplitText({ as: Tag = "h2", className = "", children, ...rest }) {
 export default function Aboutv2() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 const [isDeskOpen, setIsDeskOpen] = useState(false);
+    const skillsRef = useRef(null);
+    const originRef = useRef(null);
+    const closingRef = useRef(false);
+
+    const genie = (closing) => {
+        const modal = skillsRef.current;
+        const from = originRef.current.getBoundingClientRect();
+        const to = modal.getBoundingClientRect();
+        const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+        const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+        const funnel = (a, b) => dy >= 0
+            ? `polygon(0% 0%, 100% 0%, ${b}% 100%, ${a}% 100%)`
+            : `polygon(${a}% 0%, ${b}% 0%, 100% 100%, 0% 100%)`;
+
+        const frames = [
+            { transform: `translate(${dx}px, ${dy}px) scale(.08, .04)`, clipPath: funnel(46, 54), opacity: 0 },
+            { transform: `translate(${dx * 0.4}px, ${dy * 0.55}px) scale(.6, .7)`, clipPath: funnel(28, 72), opacity: 1, offset: 0.45 },
+            { transform: "translate(0px, 0px) scale(1, 1)", clipPath: funnel(0, 100), opacity: 1 },
+        ];
+        if (closing) {
+            frames.reverse();
+            frames[1].offset = 0.55;
+        }
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        return modal.animate(frames, {
+            duration: reduce ? 1 : closing ? 420 : 520,
+            easing: "cubic-bezier(.5,0,.2,1)",
+            fill: "both",
+        });
+    };
+
+    const openSkills = (e) => {
+        originRef.current = e.currentTarget;
+        skillsRef.current.showModal();
+        ScrollSmoother.get()?.paused(true);
+        genie(false).onfinish = function () { this.cancel(); };
+    };
+
+    const closeSkills = () => {
+        if (closingRef.current) return;
+        closingRef.current = true;
+        const modal = skillsRef.current;
+        modal.classList.add("is-closing");
+        const animation = genie(true);
+        animation.onfinish = () => {
+            modal.close();
+            animation.cancel();
+            modal.classList.remove("is-closing");
+            closingRef.current = false;
+            ScrollSmoother.get()?.paused(false);
+        };
+    };
+
+    const moveTip = (e) => {
+        const card = e.currentTarget;
+        const tip = card.querySelector(".av2-bento__tip");
+        const rect = card.getBoundingClientRect();
+        const x = Math.min(Math.max(e.clientX - rect.left - tip.offsetWidth / 2, 8), rect.width - tip.offsetWidth - 8);
+        const y = Math.min(e.clientY - rect.top + 18, rect.height - tip.offsetHeight - 8);
+        tip.style.translate = `${x}px ${y}px`;
+    };
     const [copiedLabel, setCopiedLabel] = useState("");
     const rootRef = useRef(null);
     const rollingRef = useRef(null);
     const mediaStageRef = useRef(null);
     const certsRef = useRef(null);
-    const [certPreview, setCertPreview] = useState({ visible: false, x: 0, y: 0, img: null, hasLink: true });
+    const [certPreview, setCertPreview] = useState({ visible: false, x: 0, y: 0, img: null, imageFit: "cover", hasLink: true });
 
     const [awardIndex, setAwardIndex] = useState(0);
 
@@ -406,7 +481,14 @@ const [isDeskOpen, setIsDeskOpen] = useState(false);
         return () => clearInterval(interval);
     }, []);
     const handleCertHover = (item) => {
-        setCertPreview({ visible: true, x: 0, y: 0, img: item.preview, hasLink: !!item.link });
+        setCertPreview({
+            visible: true,
+            x: 0,
+            y: 0,
+            img: item.preview,
+            imageFit: item.previewFit || "cover",
+            hasLink: !!item.link,
+        });
     };
 
     const handleCertMove = (e) => {
@@ -473,7 +555,6 @@ const [isDeskOpen, setIsDeskOpen] = useState(false);
             );
             /* 4. certs */
             revealWords(q(".av2-certs__title .av2-mask__inner"), ".av2-certs__title");
-            fadeUp(q(".av2-certs__badge"), ".av2-certs__title", { y: 20 });
             q(".av2-certs__group").forEach((group) => fadeUp(group.children, group, { y: 36 }));
             footerReveal(".av2-footer");
         }, rootRef);
@@ -783,32 +864,29 @@ const [isDeskOpen, setIsDeskOpen] = useState(false);
                     {/* ══ BENTO ══ */}
                     <section className="av2-bento" id="about-bento">
                         <div className="av2-bento__grid">
-                            <div className="av2-bento__card av2-bento__card--portrait">
+                            <div className="av2-bento__card av2-bento__card--portrait" onPointerMove={moveTip}>
                                 <AsciiPortrait
-                                    src={portraitImage}
+                                    src={aboutPortrait}
                                     alt="Russell Aguilar"
                                     className="av2-bento__portrait-img"
                                 />
 
-                                <time className="av2-bento__portrait-time">UI/UX Designer at Enov8tive.</time>
+                                <span className="av2-bento__tip">Currently working at Enov8tive</span>
                             </div>
 
                             <div className="av2-bento__card av2-bento__card--brief">
-                                <h2 className="av2-bento__brief-title">
-                                    Who I am
-                                    <span className="av2-bento__brief-count"> (6) </span>
-                                </h2>
-                                <p className="av2-bento__brief-body">
-                                    I’ve always been drawn to work that makes me feel something. Work that is beautiful, thoughtful, and quietly purposeful. It makes me want to grow, create, and someday leave that same feeling in someone else.
-
-                                </p>
+<h2 className="av2-bento__brief-title">
+    Making design that feels deeply human
+</h2>
+<p className="av2-bento__brief-body">
+    I’m a UI/UX designer drawn to work you feel before you can explain it. I turn research, interfaces, and code into thoughtful products that leave people feeling understood.
+</p>
                             </div>
                             <OnRepeat className="av2-bento__card av2-bento__card--music" />
 
                             <div className="av2-bento__card av2-bento__card--tools">
                                 <h3 className="av2-bento__card-title">
                                     Tools I love
-                                    <span> (14) </span>
                                 </h3>
                                 <div className="av2-bento__tools-marquee" aria-label="Tools I love">
                                     <div className="av2-bento__tools-track">
@@ -836,8 +914,10 @@ const [isDeskOpen, setIsDeskOpen] = useState(false);
                             <div className="av2-bento__card av2-bento__card--services">
                                 <h3 className="av2-bento__card-title">
                                     What I do
-                                    <span> (11) </span>
                                 </h3>
+<button type="button" className="av2-bento__viewall" onClick={openSkills}>
+    View all <FiArrowUpRight aria-hidden="true" />
+</button>
                                 <div className="av2-bento__skills-pills">
                                     {SERVICES.map((skill) => (
                                         <span key={skill} className="av2-bento__skill-pill">
@@ -847,11 +927,10 @@ const [isDeskOpen, setIsDeskOpen] = useState(false);
                                 </div>
                             </div>
                             <div className="av2-bento__card av2-bento__card--media">
-                               <div className="av2-bento__media-stage">
-    <DevDesk3D onOpenChange={setIsDeskOpen} />
-    <span className="av2-bento__pixel-tag" aria-hidden="true" />
-</div>
-                                <p className="av2-bento__media-label">Vibe coding :D</p>
+                                <div className="av2-bento__media-stage">
+                                    <DevDesk3D onOpenChange={setIsDeskOpen} />
+                                </div>
+                                <p className="av2-bento__media-label"><PixelCoder />Vibe coding</p>
                             </div>
                         </div>
                     </section>
@@ -861,12 +940,12 @@ const [isDeskOpen, setIsDeskOpen] = useState(false);
                             pos={{ x: certPreview.x, y: certPreview.y }}
                             visible={certPreview.visible}
                             imgSrc={certPreview.img}
+                            imageFit={certPreview.imageFit}
                             showButton={certPreview.hasLink}
                         />
 
                         <div className="av2-certs__header">
                             <SplitText className="av2-certs__title">Certifications & Experience</SplitText>
-                            <span className="av2-certs__badge">({TOTAL_CERTS})</span>
                         </div>
 
                         <div className="av2-certs__group">
@@ -1004,6 +1083,29 @@ const [isDeskOpen, setIsDeskOpen] = useState(false);
                     </footer>
 
                     <TiltMenu open={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
+
+<dialog
+    ref={skillsRef}
+    className="av2-modal"
+    aria-labelledby="av2-modal-title"
+    onCancel={(e) => { e.preventDefault(); closeSkills(); }}
+    onClick={(e) => e.target === e.currentTarget && closeSkills()}
+>
+    <div className="av2-modal__panel">
+        <div className="av2-modal__head">
+            <h2 id="av2-modal-title">What I do</h2>
+            <button type="button" aria-label="Close" onClick={closeSkills}><FiX /></button>
+        </div>
+        <ul>
+            {SERVICES.map((service) => (
+                <li key={service}>
+                    <strong>{service}</strong>
+                    <span>{SERVICE_NOTES[service]}</span>
+                </li>
+            ))}
+        </ul>
+    </div>
+</dialog>
 
                 </main>
             </div>

@@ -6,12 +6,16 @@
   inset: 0;
   border-radius: 4px;
   overflow: hidden;
-  background: #08070b;
+  background: #050505;
 }
 
 .dd-gl {
   position: absolute;
   inset: 0;
+}
+
+.dd-card .dd-gl {
+  filter: brightness(0.8);
 }
 
 .dd-card__nogl {
@@ -37,45 +41,45 @@
   outline: 2px solid #a78bfa;
   outline-offset: -3px;
 }
-
 .dd-card__pill {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: 12px;
+  bottom: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 11px 6px 12px;
-  border-radius: 999px;
-  background: #15141b;
-  border: 1px solid #2c2938;
-  color: #e9e6f5;
-  font-size: 12px;
+  gap: 6px;
+  color: #fff;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, background 0.25s ease;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  transition: opacity 0.25s ease;
+}
+
+.dd-card__pill svg {
+  width: 16px;
+  height: 16px;
 }
 
 .dd-card__hit:hover .dd-card__pill,
 .dd-card__hit:focus-visible .dd-card__pill {
-  transform: translateY(-2px);
-  border-color: #6d4fd1;
-  background: #1c1a26;
+  opacity: 0.65;
 }
-
 /* ── overlay ── */
 .dd-overlay {
-  --dd-bg: #08070b;
-  --dd-surface: #121118;
-  --dd-line: #2a2735;
-  --dd-text: #eae7f5;
-  --dd-dim: #aaa6bb;
-  --dd-accent: #8b5cf6;
+  --dd-bg: #050505;
+  --dd-surface: #111111;
+  --dd-line: #262626;
+  --dd-text: #f2f2f2;
+  --dd-dim: #a3a3a3;
+  --dd-accent: #ffffff;
   position: fixed;
   inset: 0;
   z-index: 9999;
   background: var(--dd-bg);
   color: var(--dd-text);
-  font-family: inherit;
+  font-family: "Inter", system-ui, sans-serif;
   touch-action: none;
   overscroll-behavior: contain;
 }
@@ -129,14 +133,14 @@
 }
 
 .dd-close:hover {
-  background: #1b1925;
-  transform: rotate(90deg);
+  background: #1a1a1a;
+  transform: rotate(90deg); 
 }
 
 .dd-close:focus-visible,
 .dd-chip:focus-visible,
 .dd-dot:focus-visible {
-  outline: 2px solid #a78bfa;
+  outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
 
@@ -191,7 +195,7 @@
   border-radius: 999px;
   border: 1px solid var(--dd-line);
   background: var(--dd-surface);
-  color: #cfcbe0;
+  color: #d4d4d4;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -199,13 +203,13 @@
 }
 
 .dd-chip:hover {
-  border-color: #4a4560;
+  border-color: #555555;
 }
 
 .dd-chip.is-active {
-  background: #e9e5ff;
-  border-color: #e9e5ff;
-  color: #14121b;
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
 }
 
 .dd-hint {
@@ -214,7 +218,7 @@
   bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   margin: 0;
   font-size: 12px;
-  color: #6f6a85;
+  color: #777777;
 }
 
 @media (pointer: coarse), (max-width: 700px) {
@@ -225,6 +229,7 @@
 
 /* ── 3D hotspot dots (rendered by drei <Html> inside the canvas) ── */
 .dd-dot {
+  font-family: inherit;
   position: relative;
   display: grid;
   place-items: center;
@@ -244,7 +249,7 @@
   position: absolute;
   inset: 4px;
   border-radius: 50%;
-  border: 1px solid rgba(196, 167, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   animation: dd-ping 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
@@ -253,7 +258,7 @@
   height: 10px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.6);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
 }
 
 .dd-dot:hover {
@@ -269,8 +274,9 @@
   white-space: nowrap;
   padding: 5px 10px;
   border-radius: 6px;
-  background: #121118;
-  border: 1px solid #2a2735;
+  background: #111111;
+  border: 1px solid #2a2a2a;
+  font-family: "Inter", system-ui, sans-serif;
   font-size: 12px;
   pointer-events: none;
   transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -308,4 +314,55 @@
   .dd-dot__label {
     transition: none;
   }
+}
+@media (max-width: 700px) {
+  .dd-bar { padding-left: 12px; padding-right: 12px; }
+  .dd-info {
+    left: 12px;
+    width: calc(100% - 24px);
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 14px 16px 16px;
+  }
+  .dd-info__title { font-size: 16px; }
+  .dd-info__body { font-size: 13px; }
+  .dd-chips {
+    left: 12px;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* touch: 44px tap targets, no hover labels, no infinite ping animation */
+@media (pointer: coarse) {
+  .dd-dot { width: 44px; height: 44px; }
+  .dd-dot__label { display: none; }
+  .dd-dot::before { animation: none; opacity: 0.5; }
+}
+
+.dd-glow {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 0 auto;
+  font-size: 12px;
+  color: var(--dd-dim);
+}
+
+.dd-glow input {
+  width: 96px;
+  height: 24px;
+  accent-color: #ffffff;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dd-glow input:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .dd-glow span { display: none; }
+  .dd-glow input { width: 72px; }
 }

@@ -7,7 +7,7 @@
 .onrepeat__eq i:nth-child(3) { animation-delay: -.25s; }
 
 /* sleeve with the record sliding out to the right */
-.onrepeat__stage { flex: 1 1 0; min-height: 0; margin: 10px 0; display: flex; justify-content: center; }
+.onrepeat__stage { flex: 1 1 0; min-height: 0; margin: 12px 0 22px; display: flex; justify-content: center; }
 .onrepeat__album { position: relative; height: 100%; aspect-ratio: 3 / 2; max-width: 100%; }
 .onrepeat__sleeve { position: absolute; left: 0; top: 0; width: 66.667%; height: 100%; object-fit: cover; box-shadow: 4px 0 14px rgba(0,0,0,.55); }
 .onrepeat__record {
@@ -33,14 +33,29 @@
 @keyframes onrepeat-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 @keyframes onrepeat-spin { to { transform: rotate(360deg); } }
 @media (max-width: 900px) { .onrepeat.av2-bento__card--music { min-height: 340px; } }
+
+/* mobile: laki ng CD galing sa width, hindi sa taas ng card */
+@media (max-width: 640px) {
+    .onrepeat.av2-bento__card--music { min-height: 0; padding: 14px 16px 16px; }
+    .onrepeat__head { font-size: 13px; }
+    .onrepeat__stage { flex: none; margin: 12px 0 16px; }
+    .onrepeat__album { height: auto; width: clamp(160px, 56vw, 220px); }
+    .onrepeat__label span { font-size: 4px; }
+    .onrepeat__title { font-size: 14px; }
+    .onrepeat__artist { font-size: 12px; }
+    .onrepeat__time { font-size: 11px; }
+}
+
+@media (max-width: 380px) {
+    .onrepeat__album { width: clamp(140px, 52vw, 180px); }
+}
 @media (prefers-reduced-motion: reduce) { .onrepeat__eq i, .onrepeat__label { animation: none; } }
 /* manipis na border sa disc */
 .onrepeat .onrepeat__record {
     border: 1px solid rgba(255, 255, 255, .16);
     box-sizing: border-box;
     box-shadow: none;
-}/* black and white na cover */
+}/* Cover stays in color; the record remains monochrome. */
 .onrepeat .onrepeat__sleeve {
-    filter: grayscale(1) contrast(1.08);
-}.onrepeat .onrepeat__sleeve { transition: filter .4s ease; }
-.onrepeat:hover .onrepeat__sleeve { filter: grayscale(0); }
+    filter: contrast(1.08);
+}

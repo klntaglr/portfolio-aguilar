@@ -9,7 +9,7 @@ import TiltMenu from "../components/TiltMenu";
 import logo from "../assets/logo.png";
 import portrait from "../assets/grad.jpg";
 import "./ContactReference.css";
-import { fadeUp, fadeUpEach, heroIn, SMOOTHER } from "../lib/motion";
+import { fadeUp, fadeUpEach, heroIn, SMOOTHER, IS_TOUCH } from "../lib/motion";
 
 gsap.registerPlugin(ScrollSmoother);
 
@@ -75,8 +75,11 @@ export default function ContactReference() {
 
     useLayoutEffect(() => {
         ScrollSmoother.get()?.kill();
-        const smoother = ScrollSmoother.create({ wrapper: "#contact-smooth-wrapper", content: "#contact-smooth-content", ...SMOOTHER });
-        smoother.scrollTop(0);
+        const smoother = IS_TOUCH
+            ? null
+            : ScrollSmoother.create({ wrapper: "#contact-smooth-wrapper", content: "#contact-smooth-content", ...SMOOTHER });
+        if (smoother) smoother.scrollTop(0);
+        else window.scrollTo(0, 0);
 
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const ctx = gsap.context(() => {
@@ -88,7 +91,7 @@ export default function ContactReference() {
 
         return () => {
             ctx.revert();
-            smoother.kill();
+            smoother?.kill();
         };
     }, []);
 

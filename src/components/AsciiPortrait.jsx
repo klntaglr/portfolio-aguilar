@@ -68,8 +68,11 @@ export default function AsciiPortrait({ src, alt = "", className = "" }) {
                     const lum = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) / 255;
                     const dither = (BAYER[(y % 4) * 4 + (x % 4)] / 16 - 0.5) * 0.14;
                     const v = Math.max(0, Math.min(1, Math.pow(lum, 0.75) * 1.05 + 0.06 + dither));
-                    const g = Math.round(v * 255);
-                    cells.push({ x: x * CELL, y: y * CELL, color: `rgb(${g},${g},${g})`, ox: 0, oy: 0, vx: 0, vy: 0 });
+                    const gain = v / Math.max(lum, 0.08);
+                    const r = Math.round(Math.min(255, px[i] * gain));
+                    const g = Math.round(Math.min(255, px[i + 1] * gain));
+                    const b = Math.round(Math.min(255, px[i + 2] * gain));
+                    cells.push({ x: x * CELL, y: y * CELL, color: `rgb(${r},${g},${b})`, ox: 0, oy: 0, vx: 0, vy: 0 });
                 }
             }
             wake();

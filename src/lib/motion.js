@@ -9,7 +9,21 @@ export const START = "top 88%";
 export const TOGGLE = "play none none none";
 export const SMOOTHER = { smooth: 1.2, effects: true };
 
-const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
+/* kapareho ng media query sa Russell.css at ng touch branch ng Russell.jsx */
+export const IS_TOUCH_QUERY = "(pointer: coarse), (max-width: 767px)";
+export const IS_TOUCH = typeof window !== "undefined" && window.matchMedia(IS_TOUCH_QUERY).matches;
+const isTouch = () => window.matchMedia(IS_TOUCH_QUERY).matches;
+
+/* touch: walang auto-refresh, kasi nagre-refresh ang ScrollTrigger kapag nagpakita o nawala ang address bar at nagjo-jump ang scroll */
+ScrollTrigger.config({
+    ignoreMobileResize: true,
+    ...(IS_TOUCH && { autoRefreshEvents: "none" }),
+});
+
+/* dahil walang auto-refresh, mano-manong refresh lang kapag nag-rotate */
+if (IS_TOUCH) {
+    window.addEventListener("orientationchange", () => setTimeout(() => ScrollTrigger.refresh(), 400));
+}
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* masked word reveal (headings) */
@@ -67,7 +81,7 @@ export function heroIn(delay = 0, y = 48) {
 /* footer curtain reveal: content starts tucked up, slides down as the footer scrolls into view */
 export function footerReveal(scope) {
     const footer = document.querySelector(scope);
-    if (!footer) return;
+    if (!footer || isTouch()) return;
     gsap.fromTo(
         Array.from(footer.children),
         { y: () => -window.innerHeight * 0.35, opacity: 0.15 },
